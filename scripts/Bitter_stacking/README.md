@@ -282,15 +282,19 @@ Rules applied:
 1. groups per turn $= 1/(1-\text{overlap})$, so 4 for an overlap of 3/4;
 2. observation items "N spires à AxB disques" or "N spires à K disques" give
    the discs per turn (A·B or K); an item mentioning "centrale" is the body,
-   any other the ends;
+   any other the ends; a lone item not mentioning the ends ("extrémités")
+   is the body (uniform magnet, e.g. the Hybride Bitters);
 3. the end turns are read either per end or as a total over both ends; the
    reading whose disc count equals `active_discs.qty` is kept, and none or
    both is an error (n°5 resolves to total, n°10 to per end);
-4. one insulator per turn ($n_\text{turns}-1$); a given `insulators.qty` must
-   equal groups × ($n_\text{turns}-1$);
+4. one insulator layer per turn: a given `insulators.qty` must equal
+   groups × ($n_\text{turns}-1$) (`n_kaptons` left `null`) or
+   groups × $n_\text{turns}$ (one extra end layer, `n_kaptons` =
+   $n_\text{turns}$); any other count is a warning;
 5. HP dead discs go on top, BP on the bottom;
 6. the disc width is back-calculated from the measured height,
-   $\mu = (H - (n_\text{turns}-1)\,t_\text{ins}) / (n_\text{active}+n_\text{dead})$,
+   $\mu = (H - n_\text{layers}\,t_\text{ins}) / (n_\text{active}+n_\text{dead})$
+   with $n_\text{layers}$ = `n_kaptons` or $n_\text{turns}-1$,
    or the nominal thickness is used without a measured height.
 
 Warnings are raised for a wrong insulator count, a measured height outside
@@ -298,8 +302,11 @@ Warnings are raised for a wrong insulator count, a measured height outside
 matching the groups per turn, and any `notes`. A contradiction inside a sheet
 cannot be detected from a single value: record it in `notes`.
 
-`notices/` holds the notices of the M9/M10 external Bitter n°5 and internal
-Bitters n°8, n°9 and n°10.
+`notices/` holds the notices of the M9/M10 external Bitters n°4, n°5, n°6,
+the internal Bitters n°4, n°6, n°8, n°9, n°10, and the Hybride external and
+internal Bitters n°1. Those transcribed by hand from scanned sheets
+(`../*.pdf`) start with a "review before use" comment; assumptions made
+while reading them are in `notes`.
 
 ### Extracting a notice from a PDF sheet
 
@@ -321,6 +328,26 @@ disagreement is recorded in `notes` (the table is kept), so that
 (overlap, active discs, insulators, observations) is an error. Scanned
 sheets have no text layer: the script stops and they must be transcribed by
 hand. The generated YAML starts with a "review before use" comment.
+
+### Bitter geometry
+
+`bitters/` holds, for each notice, the extended config
+(`<name>.json` = stacking plan + `name`, `r`, `odd`, `notes`), the
+`Bitter` YAML and the MagnetTools `.d` lines (`<name>.d`) built from it:
+
+```bash
+python ../create_bitter.py bitters/M9M10-int-n10.json --yaml --output-dir bitters
+python ../create_bitter.py bitters/M9M10-int-n10.json --d --current 31000 --output-dir bitters
+```
+
+The `.d` files use I = 31000 A and the copper resistivity
+1.7241379310345e-08 Ohm.m for M9/M10; the Hybride Bitters use
+`--rho 2.087683e-08` (value from `HL29115_BitterHybride.d`). See
+[`create_bitter.py`](../README.md#create_bitterpy) for the line format.
+
+`r` comes from the disc diameters of the sheet, and `odd` is `true` when the
+slit moves to the left. The sheets give no cooling slits, tie-rod position or
+bores: `coolingslits` is `[]`, `tierod` is `null` and the bores are `0`.
 
 ## Example output
 

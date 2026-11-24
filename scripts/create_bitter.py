@@ -50,6 +50,11 @@ Usage
     python create_bitter.py --write-example bitter_plan.json
     python create_bitter.py bitter_plan.json
     python create_bitter.py bitter_plan.json --yaml --json --output-dir /tmp
+    python create_bitter.py bitter_plan.json --d --current 31000 --rho 1.7241379310345e-08
+
+``--d`` writes ``<name>.d``: the ``#External_Magnets`` lines of a MagnetTools
+``.d`` file, one per segment (``1 R1 R2 Z1 Z2 J(R1) Rho Nturn``, SI units),
+with ``J(R1) = N * I / ((Z2 - Z1) * R1 * ln(R2 / R1))``.
 """
 
 from __future__ import annotations
@@ -57,6 +62,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import math
 import sys
 from pathlib import Path
 
@@ -186,6 +192,46 @@ def build_bitter_from_config(cfg: dict, plan: StackingPlan | None = None, debug:
 
 
 # ---------------------------------------------------------------------------
+# .d External_Magnets lines
+# ---------------------------------------------------------------------------
+
+D_HEADER = "#Type\tR1[m]\tR2[m]\tZ1[m]\tZ2[m]\tJ(R1)[A/m2]\tRho[Ohm.m]\tNturn"
+
+
+def external_magnets_lines(bitter, current: float, rho: float) -> list[str]:
+    """Describe a Bitter as ``#External_Magnets`` lines of a MagnetTools ``.d`` file.
+
+    One line per ModelAxi segment, from bottom to top, with
+    ``J(R1) = N * I / ((Z2 - Z1) * R1 * ln(R2 / R1))``.
+
+    Parameters
+    ----------
+    bitter : Bitter
+        Bitter built by :func:`build_bitter_from_config` (``r`` and ModelAxi in [mm]).
+    current : float
+        Operating current [A].
+    rho : float
+        Electrical resistivity [Ohm.m].
+
+    Returns
+    -------
+    list of str
+        Tab-separated lines ``1 R1 R2 Z1 Z2 J(R1) Rho Nturn`` in SI units
+        ([m], [A/m2], [Ohm.m]).
+    """
+    r1, r2 = bitter.r[0] * 1e-3, bitter.r[1] * 1e-3
+    axi = bitter.modelaxi
+    lines = []
+    z = -axi.h
+    for turns, pitch in zip(axi.turns, axi.pitch, strict=True):
+        z1, z2 = z * 1e-3, (z + turns * pitch) * 1e-3
+        j = turns * current / ((z2 - z1) * r1 * math.log(r2 / r1))
+        lines.append(f"1\t{r1:.3f}\t{r2:.3f}\t{z1:.9f}\t{z2:.9f}\t{j:.6e}\t{rho:.13e}\t{turns:g}")
+        z += turns * pitch
+    return lines
+
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 
@@ -273,6 +319,26 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="write the Bitter object to a serialised JSON file",
     )
     parser.add_argument(
+        "--d",
+        dest="write_d",
+        action="store_true",
+        help="write the MagnetTools .d External_Magnets lines to <name>.d",
+    )
+    parser.add_argument(
+        "--current",
+        type=float,
+        default=31000.0,
+        metavar="A",
+        help="current [A] for J(R1) in the .d lines (default: 31000)",
+    )
+    parser.add_argument(
+        "--rho",
+        type=float,
+        default=1.7241379310345e-08,
+        metavar="OHM_M",
+        help="resistivity [Ohm.m] for the .d lines (default: copper 1.7241379310345e-08)",
+    )
+    parser.add_argument(
         "--output-dir",
         metavar="DIR",
         default=None,
@@ -320,6 +386,12 @@ def main(argv: list[str] | None = None) -> int:
         bitter.write_to_json(directory=args.output_dir)
         out = Path(args.output_dir or ".") / f"{bitter.name}.json"
         print(f"JSON written to {out}")
+
+    if args.write_d:
+        lines = external_magnets_lines(bitter, current=args.current, rho=args.rho)
+        out = Path(args.output_dir or ".") / f"{bitter.name}.d"
+        out.write_text("\n".join([D_HEADER, *lines]) + "\n", encoding="utf-8")
+        print(f".d lines written to {out}  (I = {args.current:g} A, rho = {args.rho:g} Ohm.m)")
 
     return 0
 

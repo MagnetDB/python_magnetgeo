@@ -1,0 +1,49 @@
+{
+  "name": "M9M10-ext-n4",
+  "notes": "From M9M10-ext-n4_2005-04-01.pdf and M9M10-ext-n4.json. r taken from n°5/n°6 (Ø1000 x Ø686): the sheet gives Ø680 x Ø400. Cooling slits, tie-rod position and bores are not on the identification sheet.",
+  "r": [
+    343.0,
+    500.0
+  ],
+  "odd": false,
+  "innerbore": 0.0,
+  "outerbore": 0.0,
+  "coolingslits": [],
+  "tierod": null,
+  "components": {
+    "plate": {
+      "mu": 0.8048,
+      "tolerance": 0.0125,
+      "distribution": "normal"
+    },
+    "p95": {
+      "mu": 0.15,
+      "tolerance": 1e-05,
+      "distribution": "uniform"
+    }
+  },
+  "segments": [
+    {
+      "n_turns": 7,
+      "plates_per_turn": 16,
+      "plate": "plate"
+    },
+    {
+      "n_turns": 62,
+      "plates_per_turn": 8,
+      "plate": "plate"
+    },
+    {
+      "n_turns": 7,
+      "plates_per_turn": 16,
+      "plate": "plate"
+    }
+  ],
+  "dead_discs": {
+    "top": 6,
+    "bottom": 6,
+    "plate": "plate"
+  },
+  "kapton": "p95",
+  "n_kaptons": 76
+}

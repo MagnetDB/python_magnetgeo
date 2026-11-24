@@ -1,0 +1,23 @@
+# transcribed by hand from M9M10-ext-n4_2005-04-01.pdf (scan, page 1) - review before use
+type: bitter ext 20 MW M9/M10
+number: 4
+date: 01/04/2005
+overlap: "3/4"
+slit_direction: right       # "la fente tourne à droite"
+active_discs: {qty: 720, thickness: 0.8}          # sheet: Ø680 x Ø400 x 0.8 mm, Cu
+dead_discs: {hp: 6, bp: 6}                        # "2 x 6"
+insulators: {qty: 304, thickness: 0.15, material: P95}   # "304 sect."
+measured_height: 600.5      # clamped, without end plates [mm]
+observations: |
+  - Aimant constitué de 14 spires à 4 x 4 disques aux extrémités.
+  62 spires à 4 x 2 disques en partie centrale.
+  - La fente tourne à droite.
+  - Le courant s'enroule à droite.
+  - Les empilements de Belleville sont : 2 paquets de 9 rondelles montées
+  tête-bêche en HP et en BP.
+  - Faire plusieurs tours de serrage à la clé dynamométrique (3 où 4)
+notes: >-
+  Dead discs "2 x 6" read as 6 HP + 6 BP. Handwritten re-measurement at 3
+  points in 4/2007: 599 mm. The sheet gives Ø680 x Ø400 for the discs and
+  end plates (internal Bitter dimensions); n°5 and n°6 are Ø1000 x Ø686.
+  Discs: 611 new and 121 from n°1.

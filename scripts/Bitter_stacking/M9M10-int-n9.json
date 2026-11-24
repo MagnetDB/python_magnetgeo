@@ -1,7 +1,7 @@
 {
   "components": {
     "plate": {
-      "mu": 0.7998,
+      "mu": 0.7997,
       "tolerance": 0.0125,
       "distribution": "normal"
     },
@@ -29,5 +29,5 @@
     }
   ],
   "kapton": "aptiv",
-  "n_kaptons": null
+  "n_kaptons": 162
 }

@@ -1,0 +1,28 @@
+{
+  "components": {
+    "plate": {
+      "mu": 0.4763,
+      "tolerance": 0.0125,
+      "distribution": "normal"
+    },
+    "p95": {
+      "mu": 0.15,
+      "tolerance": 1e-05,
+      "distribution": "uniform"
+    }
+  },
+  "segments": [
+    {
+      "n_turns": 109,
+      "plates_per_turn": 9,
+      "plate": "plate"
+    }
+  ],
+  "dead_discs": {
+    "top": 1,
+    "bottom": 1,
+    "plate": "plate"
+  },
+  "kapton": "p95",
+  "n_kaptons": 109
+}

@@ -1,0 +1,21 @@
+# transcribed by hand from M9M10-int-n4_2004-11-22.pdf (scan, page 1) - review before use
+type: bitter int 20 MW M9/M10
+number: 4
+date: 22/11/2004
+overlap: "3/4"
+slit_direction: left        # "la fente tourne à gauche"
+active_discs: {qty: 712, thickness: 0.8}          # Ø680 x Ø400 x 0.8 mm, Cu
+dead_discs: {hp: 6, bp: 6}                        # "2 x 6"
+insulators: {qty: 528, thickness: 0.15, material: P95}   # "528 sect."
+measured_height: 599        # clamped, without end plates [mm]
+observations: |
+  - Aimant constitué de 23 spires à 4 x 2 disques aux extrémités.
+  86 spires à 4 disques en partie centrale.
+  - La fente tourne à gauche.
+  - Le courant s'enroule à gauche également.
+  - Les empilements de belleville sont : 2 paquets de 9 rondelles montées
+  tête-bêche en HP et en BP.
+  - Faire plusieurs tours de serrage à la clé dynamométrique (3 où 4)
+notes: >-
+  Dead discs "2 x 6" read as 6 HP + 6 BP. Handwritten re-measurement at 3
+  points in 4/2007: 598.6 mm.

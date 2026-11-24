@@ -69,7 +69,8 @@ def test_n8_plan():
         (6, 8), (158, 4), (6, 8)
     ]
     assert cfg["dead_discs"] == {"top": 3, "bottom": 0, "plate": "plate"}
-    assert cfg["components"]["plate"]["mu"] == pytest.approx(0.796)
+    assert cfg["components"]["plate"]["mu"] == pytest.approx(0.7958)
+    assert cfg["n_kaptons"] == 170
     assert report.reading == "per end"
 
 

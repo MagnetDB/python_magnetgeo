@@ -1,0 +1,39 @@
+{
+  "name": "Hybride-ext-n1",
+  "notes": "From Hybride-ext-n1_2004-04-27.pdf and Hybride-ext-n1.json. Cooling slits, tie-rod position and bores are not on the identification sheet.",
+  "r": [
+    305.0,
+    401.0
+  ],
+  "odd": false,
+  "innerbore": 0.0,
+  "outerbore": 0.0,
+  "coolingslits": [],
+  "tierod": null,
+  "components": {
+    "plate": {
+      "mu": 0.9971,
+      "tolerance": 0.0125,
+      "distribution": "normal"
+    },
+    "p95": {
+      "mu": 0.15,
+      "tolerance": 1e-05,
+      "distribution": "uniform"
+    }
+  },
+  "segments": [
+    {
+      "n_turns": 75,
+      "plates_per_turn": 9,
+      "plate": "plate"
+    }
+  ],
+  "dead_discs": {
+    "top": 1,
+    "bottom": 1,
+    "plate": "plate"
+  },
+  "kapton": "p95",
+  "n_kaptons": 75
+}

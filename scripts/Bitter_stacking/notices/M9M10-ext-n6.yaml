@@ -1,0 +1,20 @@
+# transcribed by hand from M9M10-ext-n6_2013-06-28.pdf (scan, page 1) - review before use
+type: bitter ext M9/M10
+number: 6
+date: 28/06/2013
+overlap: "3/4"
+slit_direction: right       # "la fente se déplace vers la droite"
+active_discs: {qty: 744, thickness: 0.8}          # Ø1000 x Ø686 x 0.8 mm, Cu
+dead_discs: {hp: 5, bp: 2}
+insulators: {qty: 318, thickness: 0.125, material: APTIV}
+measured_height: 602.9      # clamped, without end plates [mm]
+observations: |
+  -Aimant constitué de 14 spires à 4x4 disques (7 spires à chaque extrémité)
+  et de 65 spires à 4x2 disques en partie centrale.(3 spires en plus)
+  -les empilements de belleville sont de 2 paquets de 9 rondelles montées
+  Tête-bêche en Hp et en Bp.
+  Il y a une différence de 3 disques morts entre la Hp et la Bp donc un
+  décalage du centre magnétique de (3x0.8mm)/2=1.2 mm vers le bas
+  Attention plateau HP réusiné épais. = 29.7 mm et gorge de joint reprise
+notes: >-
+  HP end plate re-machined to 29.7 mm (BP 30 mm).

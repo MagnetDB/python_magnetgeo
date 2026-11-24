@@ -1,0 +1,49 @@
+{
+  "name": "M9M10-int-n4",
+  "notes": "From M9M10-int-n4_2004-11-22.pdf and M9M10-int-n4.json. Cooling slits, tie-rod position and bores are not on the identification sheet.",
+  "r": [
+    200.0,
+    340.0
+  ],
+  "odd": true,
+  "innerbore": 0.0,
+  "outerbore": 0.0,
+  "coolingslits": [],
+  "tierod": null,
+  "components": {
+    "plate": {
+      "mu": 0.8,
+      "tolerance": 0.0125,
+      "distribution": "normal"
+    },
+    "p95": {
+      "mu": 0.15,
+      "tolerance": 1e-05,
+      "distribution": "uniform"
+    }
+  },
+  "segments": [
+    {
+      "n_turns": 23,
+      "plates_per_turn": 8,
+      "plate": "plate"
+    },
+    {
+      "n_turns": 86,
+      "plates_per_turn": 4,
+      "plate": "plate"
+    },
+    {
+      "n_turns": 23,
+      "plates_per_turn": 8,
+      "plate": "plate"
+    }
+  ],
+  "dead_discs": {
+    "top": 6,
+    "bottom": 6,
+    "plate": "plate"
+  },
+  "kapton": "p95",
+  "n_kaptons": 132
+}

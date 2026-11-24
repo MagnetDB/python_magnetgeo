@@ -37,13 +37,17 @@ Rules
 -----
 1. groups per turn = 1 / (1 - overlap) (3/4 -> 4).
 2. Observation items "N spires à AxB|K disques": discs per turn = A*B or K;
-   an item mentioning "centrale" is the body, any other the ends.
+   an item mentioning "centrale" is the body, any other the ends; a lone
+   item not mentioning the ends ("extrémités") is the body.
 3. End turns are read either per end or as a total over both ends; the
    reading whose disc count equals ``active_discs.qty`` is kept, otherwise
    it is an error.
-4. Insulators in the plan: n_turns - 1; a given ``qty`` must equal
-   groups * (n_turns - 1).
-5. Disc width mu = (H - (n_turns - 1) * t_ins) / (active + dead discs).
+4. Insulator layers: a given ``qty`` must equal groups * (n_turns - 1)
+   (one per turn, ``n_kaptons`` left null) or groups * n_turns (one per
+   turn plus one end layer, ``n_kaptons = n_turns``); any other count is a
+   warning and ``n_kaptons`` is left null.
+5. Disc width mu = (H - n_layers * t_ins) / (active + dead discs), with
+   n_layers = ``n_kaptons`` or n_turns - 1.
 
 Usage
 -----
@@ -189,7 +193,12 @@ def parse_observations(text: str) -> list[ObservationItem]:
     for k, m in enumerate(matches):
         end = matches[k + 1].start() if k + 1 < len(matches) else len(text)
         context = text[m.end():end].lower()
-        location = "body" if "centr" in context else "ends"
+        if "centr" in context:
+            location = "body"
+        elif len(matches) == 1 and "extr" not in context:
+            location = "body"  # uniform magnet: a lone item is the whole stack
+        else:
+            location = "ends"
         if m.group(2):
             factors = (int(m.group(2)), int(m.group(3)))
             discs = factors[0] * factors[1]
@@ -303,24 +312,32 @@ def build_plan(notice: dict) -> tuple[dict, Report]:
     ins = notice["insulators"]
     t_ins = float(ins["thickness"])
     material = str(ins.get("material", "kapton")).lower()
+    n_kaptons = None
     if ins.get("qty") is not None:
-        expected = groups * (n_turns - 1)
-        if int(ins["qty"]) == expected:
+        qty = int(ins["qty"])
+        if qty == groups * (n_turns - 1):
             report.info.append(
-                f"insulator count {ins['qty']} = {groups} x ({n_turns} - 1): one per turn"
+                f"insulator count {qty} = {groups} x ({n_turns} - 1): one per turn"
+            )
+        elif qty == groups * n_turns:
+            n_kaptons = n_turns
+            report.info.append(
+                f"insulator count {qty} = {groups} x {n_turns}: one per turn "
+                f"plus one end layer ({n_kaptons} layers)"
             )
         else:
             report.warnings.append(
-                f"insulator count {ins['qty']} differs from {groups} x ({n_turns} - 1) "
-                f"= {expected}"
+                f"insulator count {qty} differs from {groups} x ({n_turns} - 1) "
+                f"= {groups * (n_turns - 1)} and {groups} x {n_turns} = {groups * n_turns}"
             )
     else:
         report.info.append("insulator count not given: check skipped")
+    n_layers = n_turns - 1 if n_kaptons is None else n_kaptons
 
     nominal = float(active["thickness"])
     height = notice.get("measured_height")
     if height is not None:
-        mu = round((float(height) - (n_turns - 1) * t_ins) / n_discs, 4)
+        mu = round((float(height) - n_layers * t_ins) / n_discs, 4)
         report.info.append(
             f"disc width {mu} mm back-calculated from H = {height} mm "
             f"({(mu - nominal) / nominal:+.2%} vs nominal {nominal} mm)"
@@ -363,7 +380,7 @@ def build_plan(notice: dict) -> tuple[dict, Report]:
     if n_hp or n_bp:
         cfg["dead_discs"] = {"top": n_hp, "bottom": n_bp, "plate": "plate"}
     cfg["kapton"] = material
-    cfg["n_kaptons"] = None
+    cfg["n_kaptons"] = n_kaptons
 
     plan = StackingPlan.from_config(cfg)
     report.info.append(

@@ -1,0 +1,44 @@
+{
+  "name": "M9M10-int-n9",
+  "notes": "From M9M10-int-n9_2025-05-19.pdf and M9M10-int-n9.json. Retired 05/05/2026 (broken tie rod), replaced by n°8 (stock); the identification sheet is crossed out. Cooling slits, tie-rod position and bores are not on the identification sheet.",
+  "r": [
+    200.0,
+    340.0
+  ],
+  "odd": true,
+  "innerbore": 0.0,
+  "outerbore": 0.0,
+  "coolingslits": [],
+  "tierod": null,
+  "components": {
+    "plate": {
+      "mu": 0.7997,
+      "tolerance": 0.0125,
+      "distribution": "normal"
+    },
+    "aptiv": {
+      "mu": 0.125,
+      "tolerance": 1e-05,
+      "distribution": "uniform"
+    }
+  },
+  "segments": [
+    {
+      "n_turns": 10,
+      "plates_per_turn": 8,
+      "plate": "plate"
+    },
+    {
+      "n_turns": 142,
+      "plates_per_turn": 4,
+      "plate": "plate"
+    },
+    {
+      "n_turns": 10,
+      "plates_per_turn": 8,
+      "plate": "plate"
+    }
+  ],
+  "kapton": "aptiv",
+  "n_kaptons": 162
+}

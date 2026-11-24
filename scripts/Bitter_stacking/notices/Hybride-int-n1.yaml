@@ -1,0 +1,18 @@
+# transcribed by hand from Hybride-int-n1_2004-04-27.pdf (scan, page 1) - review before use
+type: bitter int Hybride
+number: 1
+date: 27/04/2004
+overlap: "8/9"
+slit_direction: left        # "la fente tourne à gauche"
+active_discs: {qty: 981, thickness: 0.47}         # Ø600 x Ø400 x 0.47 mm, Cu-Ag (0.08 %)
+dead_discs: {hp: 1, bp: 1}
+insulators: {qty: 981, thickness: 0.15, material: P95}   # "981 sect."
+measured_height: 484.6      # clamped, without end plates [mm]
+observations: |
+  - Aimant constitué de 109 spires à 9 disques.
+  - La fente tourne à gauche.
+  - Le courant s'enroule à gauche également.
+  - Les empilements de belleville sont : 10 paquets de 5 rondelles
+  montées tête-bêche.
+notes: >-
+  The sheet lists 2 dead discs without an HP/BP split; 1 HP + 1 BP assumed.

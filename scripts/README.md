@@ -42,6 +42,7 @@ table, cooling slits, tierod, channels) and optionally serialises it.
 python create_bitter.py --write-example bitter_plan.json   # starter config
 python create_bitter.py bitter_plan.json                    # summary only
 python create_bitter.py bitter_plan.json --yaml --json --output-dir /tmp
+python create_bitter.py bitter_plan.json --d --current 31000 --rho 1.7241379310345e-08
 ```
 
 Options:
@@ -51,9 +52,19 @@ JSON                 extended stacking-plan JSON config file
 --write-example F    write a starter configuration to F and exit
 --yaml               write the Bitter object to <name>.yaml
 --json               write the Bitter object to <name>.json
+--d                  write the MagnetTools .d External_Magnets lines to <name>.d
+--current A          current [A] for J(R1) in the .d lines (default 31000)
+--rho OHM_M          resistivity [Ohm.m] for the .d lines (default copper 1.7241379310345e-08)
 --output-dir DIR     directory for output files (default: current directory)
 --debug              enable debug logging
 ```
+
+`--d` writes only the Bitter's lines of the `#External_Magnets` section of a
+MagnetTools `.d` file, under a `#Type R1[m] ...` header comment: one line
+`1 R1 R2 Z1 Z2 J(R1) Rho Nturn` per segment, in SI units. `Z1`/`Z2` are the
+segment limits of the ModelAxi (centred on z = 0, dead discs excluded), and
+`J(R1) = N·I / ((Z2 − Z1)·R1·ln(R2/R1))`. Paste them into a complete `.d`
+file and update the magnet count line above them.
 
 The script adds the repository root and `Bitter_stacking/` to `sys.path`, so
 it works without `pip install -e .`.

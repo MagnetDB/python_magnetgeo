@@ -84,6 +84,14 @@ def test_parse_observations_needs_body():
         parse_observations("14 spires à 8 disques aux extrémités")
 
 
+def test_parse_observations_lone_item_is_body():
+    items = parse_observations("- aimant constitué de 75 spires à 9 disques.\n")
+    assert [(i.n_turns, i.discs_per_turn, i.location) for i in items] == [(75, 9, "body")]
+    segments, reading = resolve_segments(items, 675)
+    assert reading == "body only"
+    assert [(s["n_turns"], s["plates_per_turn"]) for s in segments] == [(75, 9)]
+
+
 @pytest.mark.parametrize(
     "notice_name, plan_name",
     [("M9M10-ext-n5.yaml", "M9M10-ext-n5.json"),
@@ -116,8 +124,19 @@ def _n10() -> dict:
 def test_warning_insulator_count():
     notice = _n10()
     notice["insulators"]["qty"] = 600
-    _cfg, report = build_plan(notice)
+    cfg, report = build_plan(notice)
     assert any("insulator count" in w for w in report.warnings)
+    assert cfg["n_kaptons"] is None
+
+
+def test_insulator_count_one_per_turn_plus_end_layer():
+    notice = _n10()
+    notice["insulators"]["qty"] = 4 * 154
+    cfg, report = build_plan(notice)
+    assert not any("insulator count" in w for w in report.warnings)
+    assert cfg["n_kaptons"] == 154
+    mu = (notice["measured_height"] - 154 * 0.125) / (728 + 5 + 5)
+    assert cfg["components"]["plate"]["mu"] == pytest.approx(mu, abs=5e-5)
 
 
 def test_warning_height_limits():
