@@ -332,12 +332,14 @@ hand. The generated YAML starts with a "review before use" comment.
 ### Bitter geometry
 
 `bitters/` holds, for each notice, the extended config
-(`<name>.json` = stacking plan + `name`, `r`, `odd`, `notes`), the
-`Bitter` YAML and the MagnetTools `.d` lines (`<name>.d`) built from it:
+(`<name>.json` = stacking plan + `name`, `r`, `odd`, `notes`). The `Bitter`
+YAML and the MagnetTools `.d` lines (`<name>.d`) built from it are stored in
+the hifimagnet-projects repository, folder `Bitters_from_sheets/`, with a note
+on how they were made. To regenerate them:
 
 ```bash
-python ../create_bitter.py bitters/M9M10-int-n10.json --yaml --output-dir bitters
-python ../create_bitter.py bitters/M9M10-int-n10.json --d --current 31000 --output-dir bitters
+python ../create_bitter.py bitters/M9M10-int-n10.json --yaml --output-dir <dir>
+python ../create_bitter.py bitters/M9M10-int-n10.json --d --current 31000 --output-dir <dir>
 ```
 
 The `.d` files use I = 31000 A and the copper resistivity
