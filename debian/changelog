@@ -3,6 +3,15 @@ python-magnetgeo (1.0.1-9) UNRELEASED; urgency=medium
   * d/rules: make sure no pycache directories are packaged
   * d/control: Recommends python3-xlwt, needed only for the CATIA .xls
     export (optional extra "catia" in pyproject.toml)
+  * d/control: Recommends magnettools instead of Depends: it only provides
+    the add_shape command used by Helix.create_cut, and python3-magnetgeo
+    must be installable without it (e.g. from the magnettools-db image,
+    which does not ship magnettools)
+  * d/pybuild.testfiles: also copy scripts/ and tests.cfg/ for the tests:
+    they import scripts/create_bitter.py and scripts/Bitter_stacking/*.py,
+    and test_assembly_refactor reads tests.cfg/
+  * d/rules: run pytest on tests/ only (testpaths of pyproject.toml), so
+    that the old test files in tests.cfg/ are not collected
 
  -- Christophe Trophime <christophe.trophime@lncmi.cnrs.fr>  Tue, 21 Jul 2026 15:27:34 +0200
 
