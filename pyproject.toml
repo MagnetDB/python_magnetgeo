@@ -88,7 +88,7 @@ python_magnetgeo = ["py.typed"]
 
 # Pytest configuration
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "tests.cfg"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]

@@ -8,11 +8,11 @@ export PYBUILD_NAME=magnetgeo
 %:
 	dh $@ --buildsystem=pybuild
 
-# Only tests/ holds the test suite (testpaths in pyproject.toml, which is not
-# in the pybuild build directory); scripts/ and tests.cfg/ are copied there
-# for the tests (debian/pybuild.testfiles) but must not be collected
+# The test suite is tests/ and tests.cfg/ (testpaths in pyproject.toml, which
+# is not in the pybuild build directory); scripts/ is copied there for the
+# tests (debian/pybuild.testfiles) but must not be collected
 override_dh_auto_test:
-	PYTHONDONTWRITEBYTECODE=1 PYBUILD_TEST_ARGS='--override-ini=addopts= -v --tb=short --strict-markers -p no:cacheprovider tests' dh_auto_test
+	PYTHONDONTWRITEBYTECODE=1 PYBUILD_TEST_ARGS='--override-ini=addopts= -v --tb=short --strict-markers -p no:cacheprovider tests tests.cfg' dh_auto_test
 
 override_dh_auto_install:
 	dh_auto_install

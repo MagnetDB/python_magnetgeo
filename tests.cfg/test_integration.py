@@ -1,6 +1,7 @@
 # File: new-tests/test_integration.py
 import json
 
+from python_magnetgeo.Assembly import Assembly
 from python_magnetgeo.Helix import Helix
 from python_magnetgeo.InnerCurrentLead import InnerCurrentLead
 
@@ -8,7 +9,6 @@ from python_magnetgeo.InnerCurrentLead import InnerCurrentLead
 from python_magnetgeo.Insert import Insert
 from python_magnetgeo.Model3D import Model3D
 from python_magnetgeo.ModelAxi import ModelAxi
-from python_magnetgeo.MSite import MSite
 from python_magnetgeo.Probe import Probe
 from python_magnetgeo.Ring import Ring
 from python_magnetgeo.Screen import Screen
@@ -74,7 +74,7 @@ class TestIntegration:
         assert isinstance(insulator_count, (int, float))
 
     def test_magnet_site_integration(self):
-        """Test complete MSite with multiple magnet types"""
+        """Test complete Assembly with multiple magnet types"""
         # Create different magnet types with proper constructors
         axi = ModelAxi("site_axi", 5.0, [1.0], [10.0])
         model3d = Model3D("site_model3d", "site_cad", False, False)
@@ -88,8 +88,8 @@ class TestIntegration:
 
         screen = Screen("site_screen", [0.0, 60.0], [0.0, 150.0])
 
-        # Create MSite
-        msite = MSite(
+        # Create Assembly
+        msite = Assembly(
             name="integration_msite",
             magnets=[insert, supras],
             screens=[screen],
@@ -98,7 +98,7 @@ class TestIntegration:
             paralax=[0.0, 0.0]
         )
 
-        # Test MSite operations
+        # Test Assembly operations
         rb, zb = msite.boundingBox()
         assert isinstance(rb, list)
         assert isinstance(zb, list)

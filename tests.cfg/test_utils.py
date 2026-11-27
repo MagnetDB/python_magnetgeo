@@ -692,7 +692,7 @@ class ImplementationValidator:
             "Insert": ["boundingBox", "intersect", "get_nhelices", "get_channels", "to_json", "from_dict"],
             "Supras": ["boundingBox", "to_json", "from_dict"],
             "Bitters": ["boundingBox", "to_json", "from_dict"],
-            "MSite": ["boundingBox", "get_names", "get_channels", "to_json", "from_dict"]
+            "Assembly": ["boundingBox", "get_names", "get_channels", "to_json", "from_dict"]
         }
 
         results = {}
@@ -715,7 +715,7 @@ class ImplementationValidator:
 
     def validate_yaml_system(self) -> dict[str, bool]:
         """Validate YAML constructor system"""
-        yaml_classes = ["Insert", "Helix", "Ring", "Supra", "Supras", "Bitters", "Screen", "MSite", "Probe"]
+        yaml_classes = ["Insert", "Helix", "Ring", "Supra", "Supras", "Bitters", "Screen", "Assembly", "Probe"]
 
         results = {}
         for class_name in yaml_classes:
@@ -745,7 +745,7 @@ class ImplementationValidator:
 
     def validate_serialization_interface(self) -> dict[str, bool]:
         """Validate serialization interface consistency"""
-        classes_to_check = ["Insert", "Helix", "Ring", "Supra", "Supras", "Screen", "MSite", "Probe"]
+        classes_to_check = ["Insert", "Helix", "Ring", "Supra", "Supras", "Screen", "Assembly", "Probe"]
         required_methods = {
             "class_methods": ["from_dict", "from_yaml", "from_json"],
             "instance_methods": ["to_json", "write_to_json", "write_to_yaml"]

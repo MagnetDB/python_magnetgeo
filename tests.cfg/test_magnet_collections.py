@@ -1,15 +1,15 @@
 # File: new-tests/test_magnet_collections.py
 
 # Import all classes for testing
+from python_magnetgeo.Assembly import Assembly
 from python_magnetgeo.Insert import Insert
-from python_magnetgeo.MSite import MSite
 from python_magnetgeo.Screen import Screen
 from python_magnetgeo.Supra import Supra
 from python_magnetgeo.Supras import Supras
 
 
 class TestMagnetCollections:
-    """Test magnet collection classes (Insert, Supras, Bitters, MSite)"""
+    """Test magnet collection classes (Insert, Supras, Bitters, Assembly)"""
 
     def test_insert_get_nhelices(self, sample_insert):
         """Test Insert helix counting"""
@@ -66,8 +66,8 @@ class TestMagnetCollections:
         assert zb[1] >= 80.0  # max of both
 
     def test_msite_initialization(self, sample_insert):
-        """Test MSite with magnet collections"""
-        msite = MSite(
+        """Test Assembly with magnet collections"""
+        msite = Assembly(
             name="test_msite",
             magnets=[sample_insert],
             screens=None,
@@ -81,10 +81,10 @@ class TestMagnetCollections:
         assert msite.screens == []
 
     def test_msite_with_screens(self, sample_insert):
-        """Test MSite with screen objects"""
+        """Test Assembly with screen objects"""
         screen = Screen("msite_screen", [0.0, 60.0], [0.0, 200.0])
 
-        msite = MSite(
+        msite = Assembly(
             name="msite_with_screens",
             magnets=[sample_insert],
             screens=[screen],
@@ -99,8 +99,8 @@ class TestMagnetCollections:
         assert msite.paralax == [0.0]
 
     def test_msite_get_names(self, sample_insert):
-        """Test MSite get_names method"""
-        msite = MSite("names_msite", [sample_insert], None, None, None, None)
+        """Test Assembly get_names method"""
+        msite = Assembly("names_msite", [sample_insert], None, None, None, None)
 
         names = msite.get_names("test_prefix")
         assert isinstance(names, list)
