@@ -10,7 +10,7 @@ install `python3-magnettools` from the `magnettools-db` image
 
 | Stage | Content |
 |-------|---------|
-| `debs` | Builds the source and binary packages (`dpkg-buildpackage`) from a git commit of this repository, `debian/` included. The package build runs the test suite |
+| `debs` | Builds the source and binary packages (`dpkg-buildpackage`) from the same sources as [`../build-deb.sh`](../build-deb.sh): `debian/` from `MAGNETGEO_REF`, the upstream tarball from the tag `v<version>`. The package build runs the test suite |
 | `artifacts` | Only those files, written to disk by `docker bake artifacts` |
 | `runtime` (default) | `debian:trixie` with `python3-magnetgeo` installed **from the shipped files only** (plus Debian), and a check that `python_magnetgeo` imports with the packaged version. Runs as root, so derived images can `apt-get install` |
 
@@ -21,7 +21,7 @@ Files in the image (and in the `artifacts` output):
 ├── MANIFEST          # package version source-package source-version
 ├── debs/             # python3-magnetgeo_*.deb, python-magnetgeo-doc_*.deb
 │                     # + Packages/Release: a local apt repository
-└── src/              # source package (.dsc, .orig.tar.xz, .debian.tar.xz)
+└── src/              # source package (.dsc, .orig.tar.gz, .debian.tar.xz)
 ```
 
 Installing `python3-magnetgeo` in another image (apt takes its
@@ -56,16 +56,32 @@ built in the `debs` stage of the image.
 
 The build context is the repository root, but
 [`Dockerfile-DB.dockerignore`](Dockerfile-DB.dockerignore) sends only
-`.git`. The sources are a `git archive` of `MAGNETGEO_REF` (default `HEAD`,
-the checked out commit), so untracked files (`CLAUDE.md`, `*.zip`, local
-data…) and uncommitted changes never end up in the packages. The upstream
-tarball (`.orig.tar.xz`) is that tree without `debian/`. As in
-`magnettools-db`, the build refuses sources that contain files looking like
-credentials (`*TOKEN*`, `.claude/`, `.env*`, `*.pem`, SSH keys…).
+`.git`. The sources are `git archive`s, so untracked files (`CLAUDE.md`,
+`*.zip`, local data…) and uncommitted changes never end up in the packages:
 
-To package uncommitted changes to tracked files, without committing them,
-pass a commit object made by `git stash create` (it does not change the
-branch, the index or the stash list):
+- `debian/` comes from `MAGNETGEO_REF` (default `HEAD`, the checked out
+  commit);
+- the upstream tarball `python-magnetgeo_<version>.orig.tar.gz` is
+  `git archive` of the tag `v<version>` (version from `debian/changelog`),
+  without `debian/` and the `export-ignore` paths of `.gitattributes`,
+  compressed with `gzip -n -9`: exactly the command of
+  [`../build-deb.sh`](../build-deb.sh), so both give the same file. Upstream
+  commits made after the tag are only packaged through `debian/patches`
+  (`build-deb.sh -p`). Without the tag (a version not released yet),
+  `MAGNETGEO_REF` is used for the tarball too, with a warning;
+- `pyproject.toml` at that tag must have the same version.
+
+As in `magnettools-db`, the build refuses sources that contain files
+looking like credentials (`*TOKEN*`, `.claude/`, `.env*`, `*.pem`, SSH
+keys…).
+
+`build-deb.sh` builds the packages that go to the LNCMI repository (in the
+cowbuilder chroot); this image is for projects that install them without
+that repository.
+
+To package uncommitted changes to `debian/`, without committing them, pass
+a commit object made by `git stash create` (it does not change the branch,
+the index or the stash list):
 
 ```bash
 docker build -f docker/Dockerfile-DB --build-arg MAGNETGEO_REF=$(git stash create) -t magnetgeo-db .

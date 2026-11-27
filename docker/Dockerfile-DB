@@ -4,16 +4,18 @@
 # that install python3-magnetgeo with apt (like python3-magnettools from the
 # magnettools-db image):
 #
-# - stage "debs":      builds the source and binary packages from a git
-#                      commit of this repository (debian/ included), with
-#                      the tests of the package build
+# - stage "debs":      builds the source and binary packages like
+#                      ../build-deb.sh: debian/ from MAGNETGEO_REF, the
+#                      upstream tarball from the tag v<version>, with the
+#                      tests of the package build
 # - stage "artifacts": only those files, for `docker bake artifacts`
 # - stage "runtime":   (default) python3-magnetgeo installed from those
 #                      files only (plus Debian)
 #
 # The build context is the repository root, and only its .git directory is
-# used (see Dockerfile-DB.dockerignore): the sources are a `git archive` of
-# MAGNETGEO_REF, so untracked or uncommitted files never reach the packages.
+# used (see Dockerfile-DB.dockerignore): the sources are `git archive`s of
+# MAGNETGEO_REF and of the tag, so untracked or uncommitted files never reach
+# the packages.
 #   docker build -f docker/Dockerfile-DB -t magnetgeo-db .
 # See README.md.
 
@@ -23,9 +25,9 @@ ARG BASE_OS=debian:${DEBIAN_SUITE}
 # ---------------------------------------------------------------------------
 FROM ${BASE_OS} AS debs
 
-# Commit, branch or tag of this repository to package. HEAD is the commit
-# checked out in the build context; to package uncommitted changes, pass
-# MAGNETGEO_REF=$(git stash create) (see README.md)
+# Commit, branch or tag of this repository whose debian/ is packaged. HEAD is
+# the commit checked out in the build context; to package uncommitted
+# changes to debian/, pass MAGNETGEO_REF=$(git stash create) (see README.md)
 ARG MAGNETGEO_REF=HEAD
 # Debian version expected in debian/changelog (e.g. 1.0.1-9), only checked
 # when set; used for the image tags by docker-bake.hcl
@@ -37,13 +39,16 @@ set -euo pipefail
 apt-get -qq update
 apt-get -y install --no-install-recommends ca-certificates git dpkg-dev apt-utils xz-utils
 
-# Sources: the tracked files of MAGNETGEO_REF only
+# Same sources as ../build-deb.sh: debian/ from MAGNETGEO_REF, the upstream
+# tarball from the tag v<upstream version> (later upstream commits only come
+# in through debian/patches, see build-deb.sh -p)
 git config --global --add safe.directory '*'
-echo "Packaging $(git --git-dir=/tmp/repo.git rev-parse --short "${MAGNETGEO_REF}^{commit}") (${MAGNETGEO_REF})"
-mkdir -p /build/tree
-git --git-dir=/tmp/repo.git archive --format=tar "${MAGNETGEO_REF}" | tar -x -C /build/tree
+G="git --git-dir=/tmp/repo.git"
+echo "Packaging debian/ of $($G rev-parse --short "${MAGNETGEO_REF}^{commit}") (${MAGNETGEO_REF})"
+mkdir -p /build/debian-tree
+$G archive --format=tar "${MAGNETGEO_REF}" debian | tar -x -C /build/debian-tree
 
-cd /build/tree
+cd /build/debian-tree
 src=$(dpkg-parsechangelog -S Source)
 version=$(dpkg-parsechangelog -S Version)
 if [ -n "${MAGNETGEO_VERSION}" ] && [ "${MAGNETGEO_VERSION}" != "${version}" ]; then
@@ -53,23 +58,42 @@ fi
 upstream=${version#*:}      # drop the epoch
 upstream=${upstream%-*}     # drop the Debian revision
 cd /build
-mv tree "${src}-${upstream}"
 
-# "3.0 (quilt)" source format: the upstream tarball is the tree without debian/
-tar --exclude="${src}-${upstream}/debian" -cJf "${src}_${upstream}.orig.tar.xz" "${src}-${upstream}"
+# Upstream tarball, made exactly as build-deb.sh does (git archive + gzip -n,
+# export-ignore paths of .gitattributes left out), so both give the same file.
+# Without the tag (a version not released yet), MAGNETGEO_REF is used instead.
+tag="v${upstream}"
+if $G rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+    base=${tag}
+else
+    echo "Warning: no tag ${tag}: the upstream tarball is made from ${MAGNETGEO_REF}" >&2
+    base=${MAGNETGEO_REF}
+fi
+pv=$($G show "${base}:pyproject.toml" | awk '/^\[/ {p = ($0 == "[project]")} p && /^version *=/ {gsub(/^version *= *"|".*$/, ""); print; exit}')
+if [ "$pv" != "$upstream" ]; then
+    echo "Error: pyproject.toml at ${base} says ${pv}, debian/changelog says ${upstream}" >&2
+    exit 1
+fi
+orig="${src}_${upstream}.orig.tar.gz"
+$G archive --format=tar --prefix="${src}-${upstream}/" "${base}" -- . ':!debian' | gzip -n -9 > "$orig"
+echo "Upstream tarball from ${base}: $orig $(sha256sum "$orig" | cut -d' ' -f1)"
 
 # Refuse to ship source archives holding files that look like credentials
 # (same check as the magnettools-db image)
 pattern='(^|/)([^/]*TOKEN[^/]*|\.claude|\.env[^/]*|\.netrc|\.pypirc|\.git-credentials|id_rsa[^/]*|id_ed25519[^/]*|[^/]*\.pem|[^/]*\.p12)(/|$)'
-hits=$(tar -tf "${src}_${upstream}.orig.tar.xz" | grep -E "$pattern" || true)
+hits=$(tar -tzf "$orig" | grep -E "$pattern" || true)
 if [ -n "$hits" ]; then
-    echo "Error: the sources of ${MAGNETGEO_REF} contain:" $hits >&2
+    echo "Error: the sources of ${base} contain:" $hits >&2
     echo "Refusing to package them; remove these files from the repository first." >&2
     exit 1
 fi
 
+mkdir "${src}-${upstream}"
+tar -C "${src}-${upstream}" --strip-components=1 -xzf "$orig"
+cp -a debian-tree/debian "${src}-${upstream}/"
+
 # Build dependencies from debian/control, then source + binary packages
-# (dh_auto_test runs the test suite)
+# (dpkg-source applies debian/patches; dh_auto_test runs the test suite)
 apt-get -y build-dep "./${src}-${upstream}"
 (cd "${src}-${upstream}" && dpkg-buildpackage -us -uc)
 

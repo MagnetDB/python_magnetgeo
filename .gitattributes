@@ -1,0 +1,13 @@
+# Not part of the source tarball (git archive, used by build-deb.sh and
+# docker/Dockerfile-DB). debian/ is excluded by build-deb.sh itself, which
+# exports it separately. Same list as in my-magnettools.
+.devcontainer/  export-ignore
+.github/        export-ignore
+docker/         export-ignore
+prompts/        export-ignore
+
+# Release tooling and git settings: not needed to build the package, and
+# leaving them out keeps their commits out of build-deb.sh -c and -p
+build-deb.sh    export-ignore
+.gitattributes  export-ignore
+.gitignore      export-ignore
