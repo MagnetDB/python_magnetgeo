@@ -1,0 +1,6 @@
+# Build context of Dockerfile-DB: the repository root, but only .git is
+# sent. The sources come from `git archive` of MAGNETGEO_REF, so untracked
+# files (CLAUDE.md, *.zip, scripts/Bitter_stacking/*.json, ...) and
+# uncommitted changes never reach the packages.
+*
+!.git

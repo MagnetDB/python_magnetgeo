@@ -1,0 +1,130 @@
+# syntax=docker/dockerfile:1
+#
+# python_magnetgeo Debian packages, built from this repository, for projects
+# that install python3-magnetgeo with apt (like python3-magnettools from the
+# magnettools-db image):
+#
+# - stage "debs":      builds the source and binary packages from a git
+#                      commit of this repository (debian/ included), with
+#                      the tests of the package build
+# - stage "artifacts": only those files, for `docker bake artifacts`
+# - stage "runtime":   (default) python3-magnetgeo installed from those
+#                      files only (plus Debian)
+#
+# The build context is the repository root, and only its .git directory is
+# used (see Dockerfile-DB.dockerignore): the sources are a `git archive` of
+# MAGNETGEO_REF, so untracked or uncommitted files never reach the packages.
+#   docker build -f docker/Dockerfile-DB -t magnetgeo-db .
+# See README.md.
+
+ARG DEBIAN_SUITE=trixie
+ARG BASE_OS=debian:${DEBIAN_SUITE}
+
+# ---------------------------------------------------------------------------
+FROM ${BASE_OS} AS debs
+
+# Commit, branch or tag of this repository to package. HEAD is the commit
+# checked out in the build context; to package uncommitted changes, pass
+# MAGNETGEO_REF=$(git stash create) (see README.md)
+ARG MAGNETGEO_REF=HEAD
+# Debian version expected in debian/changelog (e.g. 1.0.1-9), only checked
+# when set; used for the image tags by docker-bake.hcl
+ARG MAGNETGEO_VERSION=""
+
+RUN --mount=type=bind,source=.git,target=/tmp/repo.git <<'EOF'
+#!/bin/bash
+set -euo pipefail
+apt-get -qq update
+apt-get -y install --no-install-recommends ca-certificates git dpkg-dev apt-utils xz-utils
+
+# Sources: the tracked files of MAGNETGEO_REF only
+git config --global --add safe.directory '*'
+echo "Packaging $(git --git-dir=/tmp/repo.git rev-parse --short "${MAGNETGEO_REF}^{commit}") (${MAGNETGEO_REF})"
+mkdir -p /build/tree
+git --git-dir=/tmp/repo.git archive --format=tar "${MAGNETGEO_REF}" | tar -x -C /build/tree
+
+cd /build/tree
+src=$(dpkg-parsechangelog -S Source)
+version=$(dpkg-parsechangelog -S Version)
+if [ -n "${MAGNETGEO_VERSION}" ] && [ "${MAGNETGEO_VERSION}" != "${version}" ]; then
+    echo "Error: debian/changelog of ${MAGNETGEO_REF} is ${version}, not MAGNETGEO_VERSION=${MAGNETGEO_VERSION}" >&2
+    exit 1
+fi
+upstream=${version#*:}      # drop the epoch
+upstream=${upstream%-*}     # drop the Debian revision
+cd /build
+mv tree "${src}-${upstream}"
+
+# "3.0 (quilt)" source format: the upstream tarball is the tree without debian/
+tar --exclude="${src}-${upstream}/debian" -cJf "${src}_${upstream}.orig.tar.xz" "${src}-${upstream}"
+
+# Refuse to ship source archives holding files that look like credentials
+# (same check as the magnettools-db image)
+pattern='(^|/)([^/]*TOKEN[^/]*|\.claude|\.env[^/]*|\.netrc|\.pypirc|\.git-credentials|id_rsa[^/]*|id_ed25519[^/]*|[^/]*\.pem|[^/]*\.p12)(/|$)'
+hits=$(tar -tf "${src}_${upstream}.orig.tar.xz" | grep -E "$pattern" || true)
+if [ -n "$hits" ]; then
+    echo "Error: the sources of ${MAGNETGEO_REF} contain:" $hits >&2
+    echo "Refusing to package them; remove these files from the repository first." >&2
+    exit 1
+fi
+
+# Build dependencies from debian/control, then source + binary packages
+# (dh_auto_test runs the test suite)
+apt-get -y build-dep "./${src}-${upstream}"
+(cd "${src}-${upstream}" && dpkg-buildpackage -us -uc)
+
+mkdir -p /opt/magnetgeo/debs /opt/magnetgeo/src
+mv ./*.deb /opt/magnetgeo/debs/
+mv ./*.dsc ./*.orig.tar.* ./*.debian.tar.* /opt/magnetgeo/src/
+
+cd /opt/magnetgeo/debs
+for deb in *.deb; do
+    dpkg-deb -W --showformat '${Package} ${Version} ${source:Package} ${source:Version}\n' "$deb"
+done | sort > ../MANIFEST
+
+# Local apt repository
+apt-ftparchive packages . > Packages
+apt-ftparchive release . > Release
+cat ../MANIFEST
+EOF
+
+# ---------------------------------------------------------------------------
+FROM scratch AS artifacts
+COPY --from=debs /opt/magnetgeo/ /
+
+# ---------------------------------------------------------------------------
+FROM ${BASE_OS} AS runtime
+
+ARG MAGNETGEO_VERSION=""
+
+LABEL maintainer="Christophe Trophime <christophe.trophime@lncmi.cnrs.fr>" \
+      org.opencontainers.image.title="magnetgeo-db" \
+      org.opencontainers.image.description="python3-magnetgeo and its Debian packages, built from python_magnetgeo, installable with apt" \
+      org.opencontainers.image.source="https://github.com/MagnetDB/python_magnetgeo" \
+      org.opencontainers.image.version="${MAGNETGEO_VERSION}"
+
+ENV LANG=C.UTF-8
+
+COPY --from=debs /opt/magnetgeo/ /opt/magnetgeo/
+
+# Install from the shipped packages only (plus Debian), as another project
+# would. The local repository is unsigned, so it is marked trusted: its
+# packages were built in the "debs" stage. --no-install-recommends: the
+# recommended magnettools (add_shape) and python3-xlwt are not needed here.
+RUN <<'EOF'
+#!/bin/bash
+set -euo pipefail
+echo "deb [trusted=yes] file:/opt/magnetgeo/debs ./" > /etc/apt/sources.list.d/magnetgeo.list
+apt-get -qq update
+apt-get -y install --no-install-recommends python3-magnetgeo
+rm -rf /var/lib/apt/lists/*
+
+expected=$(awk '$1 == "python3-magnetgeo" {v = $2; sub(/^[0-9]+:/, "", v); sub(/-[^-]*$/, "", v); print v}' /opt/magnetgeo/MANIFEST)
+python3 - "$expected" <<'PY'
+import sys
+import python_magnetgeo as mg
+from python_magnetgeo import Assembly, Insert, Helix  # noqa: F401
+assert mg.__version__ == sys.argv[1], f"python_magnetgeo {mg.__version__}, expected {sys.argv[1]}"
+print("python_magnetgeo", mg.__version__, "from", mg.__file__)
+PY
+EOF
