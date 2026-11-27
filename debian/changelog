@@ -1,5 +1,6 @@
-python-magnetgeo (1.0.1-9) UNRELEASED; urgency=medium
+python-magnetgeo (1.0.2-1) unstable; urgency=medium
 
+  * New upstream release 1.0.2
   * d/rules: make sure no pycache directories are packaged
   * d/control: Recommends python3-xlwt, needed only for the CATIA .xls
     export (optional extra "catia" in pyproject.toml)
@@ -10,10 +11,31 @@ python-magnetgeo (1.0.1-9) UNRELEASED; urgency=medium
   * d/pybuild.testfiles: also copy scripts/ and tests.cfg/ for the tests:
     they import scripts/create_bitter.py and scripts/Bitter_stacking/*.py,
     and test_assembly_refactor reads tests.cfg/
-  * d/rules: run pytest on tests/ only (testpaths of pyproject.toml), so
-    that the old test files in tests.cfg/ are not collected
+  * d/rules: run pytest on tests/ and tests.cfg/ (the testpaths of
+    pyproject.toml), not on the copied scripts/
+  * fix tolerance between ring and helices to 0.1 mm max
+  * relax tolerance on ring/helix -- allow 0.1 mm max difference
+  * rename MSite to Assembly
+  * up doc
+  * add support for bandit, ty and uv plus fixes
+  * add lint in CI and pre-commit
+  * add helpers for Bitter stacking
+  * drop mypy in favor of ty
+  * remove tox
+  * add helper for generating bitter
+  * improve Bitter stacking
+  * add docs and tests for Bitter stacking
+  * add helper script to create Bitter stacking plan
+  * add data for Bitter stacking tests
+  * add Bitter stacking notices and plans for tests
+  * apply ruff check --fix
+  * fix ruff errors
+  * add Bitter geometry (YAML, .d) from identification sheets
+  * move Bitter YAML and .d outputs to hifimagnet-projects
+  * make xlwt an optional dependency (extra "catia")
+  * tests.cfg: update to the current API, run it with the test suite
 
- -- Christophe Trophime <christophe.trophime@lncmi.cnrs.fr>  Tue, 21 Jul 2026 15:27:34 +0200
+ -- Christophe Trophime <christophe.trophime@lncmi.cnrs.fr>  Fri, 27 Nov 2026 09:22:30 +0100
 
 python-magnetgeo (1.0.1-8) unstable; urgency=medium
 
