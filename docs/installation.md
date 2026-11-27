@@ -11,6 +11,13 @@ $ pip install python_magnetgeo
 This is the preferred method to install Python Magnet Geometry, as it
 will always install the most recent stable release.
 
+The CATIA `.xls` export (`Helix.create_cut(format="CATIA")`,
+`hcuts.catia_cut`) needs `xlwt`, which is an optional extra:
+
+``` console
+$ pip install "python_magnetgeo[catia]"
+```
+
 If you don\'t have [pip](https://pip.pypa.io) installed, this [Python
 installation
 guide](http://docs.python-guide.org/en/latest/starting/installation/)

@@ -457,7 +457,13 @@ class Helix(YAMLObjectBase):
             if format == "CATIA":
                 from tempfile import TemporaryFile
 
-                from xlwt import Workbook
+                try:
+                    from xlwt import Workbook
+                except ImportError as exc:
+                    raise RuntimeError(
+                        "create_cut(format='CATIA') requires xlwt to write a .xls file. "
+                        "Install it with: pip install 'python_magnetgeo[catia]'"
+                    ) from exc
 
                 xls_file = f"{self.name}_cut_with_shapes.xls"
                 excel_file = f"{self.name}_cut_with_shapes_V5R19.xls"

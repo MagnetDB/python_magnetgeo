@@ -427,6 +427,10 @@ python -m python_magnetgeo.xao HL-31-Axi.xao mesh --group CoolingChannels --geo 
 
 - Python >= 3.11
 - PyYAML >= 6.0
+- pandas >= 1.5.3
+- xlwt >= 1.3.0, optional: only for the CATIA `.xls` export
+  (`Helix.create_cut(format="CATIA")`, `hcuts.catia_cut`).
+  Install it with `pip install "python_magnetgeo[catia]"`
 - pytest >= 8.2.0 (for development)
 
 ## API Breaking Changes

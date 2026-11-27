@@ -259,7 +259,8 @@ def catia_cut(object, filename: str, append: bool = False, z0: float = 0):
         xlwt = importlib.import_module("xlwt")
     except ImportError as exc:
         raise RuntimeError(
-            "catia_cut requires xlwt to write a real .xls file. Install it with: pip install xlwt"
+            "catia_cut requires xlwt to write a real .xls file. "
+            "Install it with: pip install 'python_magnetgeo[catia]'"
         ) from exc
 
     if append:
