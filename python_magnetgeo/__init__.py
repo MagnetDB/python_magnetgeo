@@ -36,7 +36,7 @@ except PackageNotFoundError:
 # Import logging configuration
 # Import core utilities and base classes immediately
 from .Assembly import Assembly
-from .base import SerializableMixin, YAMLObjectBase
+from .base import SerializableMixin, YAMLObjectBase, YAMLSerializableBase
 from .Bitter import Bitter
 from .Bitters import Bitters
 from .Chamfer import Chamfer
@@ -98,6 +98,7 @@ __all__ = [
     "CRITICAL",
     # Base classes and validation
     "YAMLObjectBase",
+    "YAMLSerializableBase",
     "SerializableMixin",
     "ValidationError",
     "ValidationWarning",

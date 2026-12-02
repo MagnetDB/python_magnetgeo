@@ -88,3 +88,51 @@ def test_custom_class_auto_registers():
     registry = YAMLObjectBase.get_all_classes()
     assert 'MyCustomGeometry' in registry
     assert registry['MyCustomGeometry'] is MyCustomGeometry
+
+def test_serializable_base_registers_without_visualization():
+    """Test that YAMLSerializableBase subclasses register and round-trip but are not plottable"""
+    import yaml
+
+    from python_magnetgeo.base import YAMLSerializableBase
+    from python_magnetgeo.visualization import VisualizableMixin
+
+    class MySettings(YAMLSerializableBase):
+        yaml_tag = "MySettings"
+
+        def __init__(self, name, value):
+            self.name = name
+            self.value = value
+
+        @classmethod
+        def from_dict(cls, values, debug=False):
+            return cls(values['name'], values['value'])
+
+    assert not issubclass(MySettings, VisualizableMixin)
+    assert not hasattr(MySettings, 'plot_axisymmetric')
+
+    # Shares the same registry as geometry classes
+    assert YAMLObjectBase.get_class('MySettings') is MySettings
+    assert YAMLSerializableBase.get_class('Ring') is Ring
+
+    text = yaml.dump(MySettings("s", 3))
+    assert text.startswith("!<MySettings>")
+    loaded = yaml.load(text, Loader=yaml.FullLoader)
+    assert isinstance(loaded, MySettings)
+    assert (loaded.name, loaded.value) == ("s", 3)
+
+def test_yaml_object_base_is_serializable_and_visualizable():
+    """Test that YAMLObjectBase combines both bases and is not itself registered"""
+    from python_magnetgeo.base import YAMLSerializableBase
+    from python_magnetgeo.visualization import VisualizableMixin
+
+    assert issubclass(YAMLObjectBase, YAMLSerializableBase)
+    assert issubclass(YAMLObjectBase, VisualizableMixin)
+    assert 'YAMLObjectBase' not in YAMLObjectBase.get_all_classes()
+
+def test_serializable_base_requires_yaml_tag():
+    """Test that a concrete subclass without yaml_tag is still rejected"""
+    from python_magnetgeo.base import YAMLSerializableBase
+
+    with pytest.raises(ValueError, match="must define a yaml_tag"):
+        class NoTag(YAMLSerializableBase):
+            pass
