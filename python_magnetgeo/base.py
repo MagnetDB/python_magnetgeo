@@ -5,7 +5,8 @@ Base classes for python_magnetgeo to eliminate code duplication.
 
 Provides the foundational architecture for all geometry classes:
 - SerializableMixin: Core serialization functionality (JSON/YAML)
-- YAMLObjectBase: YAML integration with automatic constructor registration
+- YAMLSerializableBase: YAML integration with automatic constructor registration
+- YAMLObjectBase: YAMLSerializableBase + VisualizableMixin, for geometry classes
 
 All geometry classes (Helix, Ring, Insert, etc.) inherit from YAMLObjectBase,
 which provides consistent serialization behavior and automatic YAML type handling.
@@ -46,7 +47,7 @@ Example:
 
 import json
 from abc import abstractmethod
-from typing import Any, Type, TypeVar
+from typing import Any, TypeVar
 
 import yaml
 
@@ -139,6 +140,19 @@ class SerializableMixin:
         """
         return yaml.dump(self, default_flow_style=False, sort_keys=False)
 
+    def dump(self) -> str:
+        """
+        Backward-compatible alias for YAML string serialization.
+
+        Returns:
+            str: YAML string representation of the object
+
+        Notes:
+            - Kept for compatibility with legacy code/tests that still call dump().
+            - Prefer to_yaml() in new code.
+        """
+        return self.to_yaml()
+
     def to_json(self) -> str:
         """
         Convert object to JSON string representation.
@@ -214,7 +228,7 @@ class SerializableMixin:
             raise Exception(f"Failed to write {self.__class__.__name__} to {filename}: {e}") from e
 
     @classmethod
-    def load_from_yaml(cls: Type[T], filename: str, debug: bool = True) -> T:
+    def load_from_yaml(cls: type[T], filename: str, debug: bool = True) -> T:
         """
         Load object from YAML file.
 
@@ -254,7 +268,7 @@ class SerializableMixin:
         return loadYaml(cls.__name__, filename, cls, debug)
 
     @classmethod
-    def load_from_json(cls: Type[T], filename: str, debug: bool = False) -> T:
+    def load_from_json(cls: type[T], filename: str, debug: bool = False) -> T:
         """
         Load object from JSON file.
 
@@ -289,7 +303,7 @@ class SerializableMixin:
 
     @classmethod
     @abstractmethod
-    def from_dict(cls: Type[T], values: dict[str, Any], debug: bool = False) -> T:
+    def from_dict(cls: type[T], values: dict[str, Any], debug: bool = False) -> T:
         """
         Create instance from dictionary representation.
 
@@ -326,19 +340,19 @@ class SerializableMixin:
         raise NotImplementedError(f"{cls.__name__} must implement from_dict method")
 
 
-class YAMLObjectBase(SerializableMixin, VisualizableMixin):
+class YAMLSerializableBase(SerializableMixin):
     """
-    Base class for all YAML-serializable geometry objects.
+    Base class for all YAML-serializable objects, without visualization.
 
-    Combines yaml.YAMLObject functionality with SerializableMixin and
-    VisualizableMixin to provide:
+    Combines yaml.YAMLObject functionality with SerializableMixin to provide:
     - Automatic YAML constructor registration via __init_subclass__
-    - Consistent serialization API across all geometry classes
+    - Consistent serialization API across all registered classes
     - Support for both YAML and JSON serialization
     - Type-safe loading with validation
-    - Optional 2D axisymmetric plotting with matplotlib
 
-    All geometry classes (Helix, Ring, Insert, Supra, etc.) inherit from this base.
+    Use it directly for non-geometry objects (e.g. mesh settings) that need
+    YAML/JSON round-tripping but cannot be plotted. Geometry classes use
+    YAMLObjectBase, which adds VisualizableMixin.
 
     Class Attributes:
         yaml_loader: YAML loader class (default: yaml.FullLoader)
@@ -350,19 +364,25 @@ class YAMLObjectBase(SerializableMixin, VisualizableMixin):
         - No need to manually call yaml.add_constructor
         - Consistent from_yaml() and from_json() aliases
         - Consistent YAML representation via custom representer
-        - plot_axisymmetric() method available on all geometry classes
     """
 
     # Class registry - shared across all subclasses
     _class_registry = {}
 
-    def __init_subclass__(cls, **kwargs):
+    def __init_subclass__(cls, abstract: bool = False, **kwargs):
         """
         Automatically register YAML constructors for all subclasses.
 
-        This is called whenever a class inherits from YAMLObjectBase.
+        This is called whenever a class inherits from YAMLSerializableBase.
+
+        Args:
+            abstract: True for intermediate base classes (no yaml_tag),
+                which are skipped instead of registered
         """
         super().__init_subclass__(**kwargs)
+
+        if abstract:
+            return
 
         # Register the class by its name
         class_name = cls.__name__
@@ -453,7 +473,7 @@ class YAMLObjectBase(SerializableMixin, VisualizableMixin):
         return cls._class_registry.copy()
 
     @classmethod
-    def from_yaml(cls: Type[T], filename: str, debug: bool = False) -> T:
+    def from_yaml(cls: type[T], filename: str, debug: bool = False) -> T:
         """
         Create object from YAML file.
 
@@ -471,7 +491,7 @@ class YAMLObjectBase(SerializableMixin, VisualizableMixin):
         return cls.load_from_yaml(filename, debug)
 
     @classmethod
-    def from_json(cls: Type[T], filename: str, debug: bool = False) -> T:
+    def from_json(cls: type[T], filename: str, debug: bool = False) -> T:
         """
         Create object from JSON file.
 
@@ -640,7 +660,7 @@ class YAMLObjectBase(SerializableMixin, VisualizableMixin):
             return data
 
     @classmethod
-    def get_required_files(cls: Type[T], values: dict, debug: bool = False) -> set[str]:
+    def get_required_files(cls: type[T], values: dict, debug: bool = False) -> set[str]:
         """
         Perform a dry run analysis to identify all files required to create an object.
 
@@ -753,7 +773,7 @@ class YAMLObjectBase(SerializableMixin, VisualizableMixin):
                         nested_files = candidate_class.get_required_files(data, debug=debug)
                         required_files.update(nested_files)
                         break
-                except Exception:
+                except Exception:  # nosec B112
                     # If analysis fails for this class, try next one
                     continue
 
@@ -781,3 +801,15 @@ class YAMLObjectBase(SerializableMixin, VisualizableMixin):
             if debug:
                 print(f"  Analyzing list item {i}...")
             cls._analyze_single_dependency(item, object_class, required_files, debug)
+
+
+class YAMLObjectBase(YAMLSerializableBase, VisualizableMixin, abstract=True):
+    """
+    Base class for all YAML-serializable geometry objects.
+
+    Combines YAMLSerializableBase with VisualizableMixin: everything from
+    YAMLSerializableBase, plus optional 2D axisymmetric plotting with matplotlib
+    (plot_axisymmetric(), backed by a class-specific _plot_geometry()).
+
+    All geometry classes (Helix, Ring, Insert, Supra, etc.) inherit from this base.
+    """
